@@ -2630,6 +2630,7 @@ function createOverlay(canvas, options = {}) {
     radius: 12 + random() * 14,
     speed: 24 + random() * 25,
     phase: random() * fullTurn,
+      appear: 2.15 + random() * 5.5,
   }));
 
   // 两侧加强雪花层：只铺左右各 30% 宽度，中间 40% 留给圣诞树
@@ -2646,6 +2647,7 @@ function createOverlay(canvas, options = {}) {
       phase: fullTurn * random(),
       frequency: 0.3 + 0.35 * random(),
       light: 0.30 + 0.55 * depth * (0.5 + random() * 0.5),
+      appear: 2.15 + random() * 5.5,
     };
   });
 
@@ -2663,6 +2665,7 @@ function createOverlay(canvas, options = {}) {
       frequency: 0.25 + 0.3 * random(),
       spin: (random() - 0.5) * 0.5,
       light: 0.38 + 0.44 * depth,
+      appear: 2.15 + random() * 5.5,
     };
   });
   const snowGlow = document.createElement('canvas');
@@ -2716,9 +2719,11 @@ function createOverlay(canvas, options = {}) {
     }
     // 两侧雪花层绘制（画法与主雪花一致，保证风格统一）
     for (const flake of sideSnow) {
+      const fade = Math.min(1, Math.max(0, (time - flake.appear) / 0.9));
+      if (fade <= 0) continue;
       const sx = (flake.x + time * flake.drift + Math.sin(flake.phase + time * flake.frequency) * flake.sway + width) % (width + 40);
       const sy = (flake.y + time * flake.speed) % (height + 40) - 20;
-      const sa = flake.light * (0.80 + 0.20 * Math.sin(time * 0.86 + flake.phase));
+      const sa = flake.light * (0.80 + 0.20 * Math.sin(time * 0.86 + flake.phase)) * fade;
       const sr = flake.radius;
       if (sr > 1.42) {
         context.globalAlpha = sa * 0.16;
@@ -2734,10 +2739,12 @@ function createOverlay(canvas, options = {}) {
 
     // 六角大雪花绘制
     for (const flake of crystalSnow) {
+      const fade = Math.min(1, Math.max(0, (time - flake.appear) / 0.9));
+      if (fade <= 0) continue;
       const cx = (flake.x + time * flake.drift + Math.sin(flake.phase + time * flake.frequency) * flake.sway + width) % (width + 60);
       const cy = (flake.y + time * flake.speed) % (height + 80) - 40;
       const r = flake.radius;
-      const a = flake.light * (0.80 + 0.20 * Math.sin(time * 0.7 + flake.phase));
+      const a = flake.light * (0.80 + 0.20 * Math.sin(time * 0.7 + flake.phase)) * fade;
       const ang = flake.phase + time * flake.spin;
 
       context.globalAlpha = a * 0.30;
@@ -2772,10 +2779,12 @@ function createOverlay(canvas, options = {}) {
       context.fill();
     }
     for (const flake of foreground) {
+      const fade = Math.min(1, Math.max(0, (time - flake.appear) / 0.9));
+      if (fade <= 0) continue;
       const radius = flake.radius;
       const x = (flake.x + time * 6 + 30 * Math.sin(flake.phase + time * .35)) % width;
       const y = (flake.y + time * flake.speed) % (height + 34) - 17;
-      context.globalAlpha = .46 + .14 * Math.sin(time * 1.17 + flake.phase);
+      context.globalAlpha = (.46 + .14 * Math.sin(time * 1.17 + flake.phase)) * fade;
       context.drawImage(snowGlow, x - radius, y - radius, radius * 2, radius * 2);
     }
     context.globalAlpha = 1;
