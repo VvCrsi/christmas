@@ -2623,10 +2623,10 @@ function createOverlay(canvas, options = {}) {
     };
   });
 
-  const foreground = Array.from({ length: 30 }, () => ({
+  const foreground = Array.from({ length: 50 }, () => ({
     x: random() * width,
     y: random() * height,
-    radius: 9 + random() * 9,
+    radius: 12 + random() * 14,
     speed: 24 + random() * 25,
     phase: random() * fullTurn,
   }));
@@ -2645,6 +2645,23 @@ function createOverlay(canvas, options = {}) {
       phase: fullTurn * random(),
       frequency: 0.3 + 0.35 * random(),
       light: 0.30 + 0.55 * depth * (0.5 + random() * 0.5),
+    };
+  });
+
+  // 近景六角大雪花：枝状晶体轮廓 + 柔光晕，缓慢旋转飘落
+  const crystalSnow = Array.from({ length: 40 }, () => {
+    const depth = random();
+    return {
+      x: random() * width,
+      y: (height + 80) * random(),
+      radius: 12 + depth * 18,
+      speed: 20 + depth * 34,
+      drift: 3 + depth * 10,
+      sway: 14 + depth * 28,
+      phase: fullTurn * random(),
+      frequency: 0.25 + 0.3 * random(),
+      spin: (random() - 0.5) * 0.5,
+      light: 0.38 + 0.44 * depth,
     };
   });
   const snowGlow = document.createElement('canvas');
@@ -2713,11 +2730,51 @@ function createOverlay(canvas, options = {}) {
       context.arc(sx, sy, sr * 0.76, 0, fullTurn);
       context.fill();
     }
+
+    // 六角大雪花绘制
+    for (const flake of crystalSnow) {
+      const cx = (flake.x + time * flake.drift + Math.sin(flake.phase + time * flake.frequency) * flake.sway + width) % (width + 60);
+      const cy = (flake.y + time * flake.speed) % (height + 80) - 40;
+      const r = flake.radius;
+      const a = flake.light * (0.80 + 0.20 * Math.sin(time * 0.7 + flake.phase));
+      const ang = flake.phase + time * flake.spin;
+
+      context.globalAlpha = a * 0.30;
+      context.drawImage(snowGlow, cx - r * 1.7, cy - r * 1.7, r * 3.4, r * 3.4);
+
+      context.globalAlpha = a;
+      context.strokeStyle = '#e8f6ff';
+      context.lineWidth = 0.7 + r * 0.045;
+      context.lineCap = 'round';
+      for (let arm = 0; arm < 6; arm++) {
+        const th = ang + arm * Math.PI / 3;
+        const dx = Math.cos(th), dy = Math.sin(th);
+        context.beginPath();
+        context.moveTo(cx, cy);
+        context.lineTo(cx + dx * r, cy + dy * r);
+        context.stroke();
+        for (const [pos, len] of [[0.45, 0.28], [0.72, 0.20]]) {
+          const bx = cx + dx * r * pos, by = cy + dy * r * pos;
+          for (const s of [-1, 1]) {
+            const bt = th + s * 0.6;
+            context.beginPath();
+            context.moveTo(bx, by);
+            context.lineTo(bx + Math.cos(bt) * r * len, by + Math.sin(bt) * r * len);
+            context.stroke();
+          }
+        }
+      }
+      context.globalAlpha = a * 0.9;
+      context.fillStyle = '#f2fbff';
+      context.beginPath();
+      context.arc(cx, cy, r * 0.09, 0, fullTurn);
+      context.fill();
+    }
     for (const flake of foreground) {
       const radius = flake.radius;
       const x = (flake.x + time * 6 + 30 * Math.sin(flake.phase + time * .35)) % width;
       const y = (flake.y + time * flake.speed) % (height + 34) - 17;
-      context.globalAlpha = .34 + .12 * Math.sin(time * 1.17 + flake.phase);
+      context.globalAlpha = .46 + .14 * Math.sin(time * 1.17 + flake.phase);
       context.drawImage(snowGlow, x - radius, y - radius, radius * 2, radius * 2);
     }
     context.globalAlpha = 1;
