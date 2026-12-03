@@ -2624,13 +2624,30 @@ function createOverlay(canvas, options = {}) {
     };
   });
 
-  const foreground = Array.from({ length: 11 }, () => ({
+  const foreground = Array.from({ length: 30 }, () => ({
     x: random() * width,
     y: random() * height,
-    radius: 4.2 + random() * 6.2,
+    radius: 9 + random() * 9,
     speed: 24 + random() * 25,
     phase: random() * fullTurn,
   }));
+
+  // 两侧加强雪花层：只铺左右各 30% 宽度，中间 40% 留给圣诞树
+  const sideSnow = Array.from({ length: 300 }, (_, index) => {
+    const depth = random() ** 1.4;
+    const left = index % 2 === 0;
+    return {
+      x: left ? width * 0.30 * random() : width * (0.70 + 0.30 * random()),
+      y: (height + 60) * random(),
+      radius: 0.9 + depth * 3.2,
+      speed: 9 + 30 * depth,
+      drift: 2 + depth * 7,
+      sway: 5 + depth * 18,
+      phase: fullTurn * random(),
+      frequency: 0.3 + 0.35 * random(),
+      light: 0.30 + 0.55 * depth * (0.5 + random() * 0.5),
+    };
+  });
   const snowGlow = document.createElement('canvas');
   snowGlow.width = snowGlow.height = 64;
   const snowContext = snowGlow.getContext('2d');
@@ -2678,6 +2695,23 @@ function createOverlay(canvas, options = {}) {
       context.globalAlpha = alpha;
       context.beginPath();
       context.arc(x, y, radius * 0.76, 0, fullTurn);
+      context.fill();
+    }
+    // 两侧雪花层绘制（画法与主雪花一致，保证风格统一）
+    for (const flake of sideSnow) {
+      const sx = (flake.x + time * flake.drift + Math.sin(flake.phase + time * flake.frequency) * flake.sway + width) % (width + 40);
+      const sy = (flake.y + time * flake.speed) % (height + 40) - 20;
+      const sa = flake.light * (0.80 + 0.20 * Math.sin(time * 0.86 + flake.phase));
+      const sr = flake.radius;
+      if (sr > 1.42) {
+        context.globalAlpha = sa * 0.16;
+        context.beginPath();
+        context.arc(sx, sy, sr * 1.65, 0, fullTurn);
+        context.fill();
+      }
+      context.globalAlpha = sa;
+      context.beginPath();
+      context.arc(sx, sy, sr * 0.76, 0, fullTurn);
       context.fill();
     }
     for (const flake of foreground) {
